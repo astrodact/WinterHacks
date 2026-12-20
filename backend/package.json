@@ -1,0 +1,21 @@
+{
+  "name": "fog-mode-backend",
+  "version": "1.0.0",
+  "description": "Fog Mode serverless AWS Lambda backend (API Gateway HTTP API v2, DynamoDB, SNS, EventBridge)",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": "20.x"
+  },
+  "scripts": {
+    "start:local": "node localServer.js",
+    "zip": "zip -r function.zip index.js sampleData.js riskEngine.js package.json node_modules",
+    "check": "node --check index.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.758.0",
+    "@aws-sdk/client-sns": "^3.758.0",
+    "@aws-sdk/lib-dynamodb": "^3.758.0"
+  }
+}
