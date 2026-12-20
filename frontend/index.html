@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fog Mode — Connecting-Train Risk Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. Header -->
+    <header class="header">
+      <div class="header-brand">
+        <div class="brand-title-row">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <h1>Fog Mode</h1>
+        </div>
+        <p class="tagline">Two-leg winter train connection risk tracker</p>
+      </div>
+
+      <div class="header-meta">
+        <span id="mode-indicator" class="mode-pill" aria-live="polite">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span id="mode-label">MOCK MODE</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Alert Status Banner (hidden until triggered or alertSent === true) -->
+    <div id="alert-banner" class="alert-banner hidden" role="status" aria-live="polite">
+      <div class="alert-banner-content">
+        <span class="alert-tag">SNS ALERT</span>
+        <p id="alert-banner-text"></p>
+      </div>
+      <button id="dismiss-alert-btn" class="btn-icon" type="button" aria-label="Dismiss alert">
+        &times;
+      </button>
+    </div>
+
+    <!-- Single-Screen Dashboard Grid -->
+    <main class="dashboard-grid">
+      <!-- Left Column: Trip Input & Demo Controls -->
+      <div class="column-stack">
+        <!-- 2. Trip Input Panel -->
+        <section class="card" aria-labelledby="trip-panel-heading">
+          <div class="card-header">
+            <h2 id="trip-panel-heading">Trip Configuration</h2>
+            <span id="trip-id-chip" class="mono-chip">trip-101</span>
+          </div>
+
+          <form id="trip-form" class="form-stack" novalidate>
+            <div class="field-group">
+              <label for="route-select">Connecting Route</label>
+              <div class="select-wrap">
+                <select id="route-select" name="routeId">
+                  <option value="delhi-patna-howrah">Delhi &rarr; Patna Jn &rarr; Howrah</option>
+                  <option value="lucknow-kanpur-kolkata">Lucknow &rarr; Kanpur Central &rarr; Kolkata</option>
+                  <option value="delhi-prayagraj-varanasi">Delhi &rarr; Prayagraj &rarr; Varanasi</option>
+                  <option value="amritsar-delhi-agra">Amritsar &rarr; New Delhi &rarr; Agra</option>
+                </select>
+              </div>
+              <p id="route-legs-meta" class="field-hint"></p>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Transfer Buffer</span>
+              <div class="buffer-selector" role="radiogroup" aria-label="Transfer Buffer">
+                <button type="button" class="buffer-btn" data-buffer="10" aria-pressed="false">
+                  <span class="buffer-title">Solo</span>
+                  <span class="buffer-sub">10 min</span>
+                </button>
+                <button type="button" class="buffer-btn active" data-buffer="20" aria-pressed="true">
+                  <span class="buffer-title">Standard</span>
+                  <span class="buffer-sub">20 min</span>
+                </button>
+                <button type="button" class="buffer-btn" data-buffer="30" aria-pressed="false">
+                  <span class="buffer-title">Family / Seniors</span>
+                  <span class="buffer-sub">30 min</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="email-input">SNS Risk Alert Email</label>
+              <div class="input-action-row">
+                <input
+                  id="email-input"
+                  name="email"
+                  type="email"
+                  placeholder="traveler@example.com"
+                  autocomplete="email"
+                />
+                <button id="save-trip-btn" type="submit" class="btn-primary">
+                  Save Trip
+                </button>
+              </div>
+              <p id="save-feedback" class="field-hint" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+
+        <!-- 5. Demo Simulation Controls -->
+        <section class="card card-simulation" aria-labelledby="demo-controls-heading">
+          <div class="card-header">
+            <h2 id="demo-controls-heading">Demo Simulation Controls</h2>
+            <span class="mono-chip">JUDGE PANEL</span>
+          </div>
+
+          <div class="sim-controls-stack">
+            <div class="field-group">
+              <div class="slider-label-row">
+                <label for="delay-slider">Simulate Fog Delay</label>
+                <span id="delay-readout" class="mono-value">15 mins</span>
+              </div>
+              <input
+                id="delay-slider"
+                type="range"
+                min="0"
+                max="90"
+                step="1"
+                value="15"
+              />
+              <div class="slider-ticks" aria-hidden="true">
+                <span>0m</span>
+                <span>30m</span>
+                <span>60m</span>
+                <span>90m</span>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-text">
+                <label for="stale-toggle" class="toggle-title">Simulate Patchy / Stale Data</label>
+                <p class="field-hint">
+                  Switches update age between 4 mins and 45 mins (+15 min safety penalty)
+                </p>
+              </div>
+              <label class="switch">
+                <input id="stale-toggle" type="checkbox" />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="sim-actions">
+              <button id="test-alert-btn" type="button" class="btn-secondary">
+                Send Test Alert
+              </button>
+              <button id="refresh-trip-btn" type="button" class="btn-ghost">
+                Refresh Status
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Live Risk Status & Backup Services -->
+      <div class="column-stack">
+        <!-- 3. Live Risk Status Card -->
+        <section id="risk-card" class="card card-risk" aria-labelledby="risk-heading" data-status="SAFE">
+          <div class="card-header">
+            <div class="station-context">
+              <span class="eyebrow">Interchange Risk</span>
+              <h2 id="risk-heading">Patna Jn</h2>
+            </div>
+            <span id="status-badge" class="status-badge status-safe">SAFE</span>
+          </div>
+
+          <div class="slack-hero">
+            <div class="slack-label">Transfer Slack Time</div>
+            <div id="slack-readout" class="slack-value">+25 mins left</div>
+            <p id="recommendation-msg" class="recommendation-msg">
+              Connection on track. Standard transfer buffer intact.
+            </p>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="telemetry-item">
+              <span class="telemetry-label">Leg 1 Delay</span>
+              <span id="meta-delay" class="telemetry-value">15 mins</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="telemetry-label">Transfer Buffer</span>
+              <span id="meta-buffer" class="telemetry-value">20 mins</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="telemetry-label">Safety Penalty</span>
+              <span id="meta-penalty" class="telemetry-value">0 mins</span>
+            </div>
+          </div>
+
+          <div class="freshness-bar" id="freshness-bar">
+            <div class="freshness-top">
+              <span class="freshness-label">Data Freshness</span>
+              <span id="confidence-badge" class="confidence-pill confidence-high">HIGH</span>
+            </div>
+            <p id="freshness-note" class="freshness-note">
+              Last seen 4 mins ago (Live telemetry fresh)
+            </p>
+          </div>
+        </section>
+
+        <!-- 4. Backup Train ("Next Viable Service") Card -->
+        <section id="backup-card" class="card card-backup" aria-labelledby="backup-heading">
+          <div class="card-header">
+            <h2 id="backup-heading">Next Viable Service</h2>
+            <span id="backup-state-tag" class="mono-chip">STANDBY</span>
+          </div>
+
+          <div id="next-service-box" class="next-service-box">
+            <div class="next-service-eyebrow" id="next-service-eyebrow">
+              Standby Leg 2 Alternative
+            </div>
+            <div class="next-service-main">
+              <div class="next-train-name" id="next-train-name">12304 Poorva Express</div>
+              <div class="next-train-meta">
+                <span class="meta-pill" id="next-train-departs">Departs in 105 mins</span>
+                <span class="meta-pill" id="next-train-platform">Platform 3</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="backup-list-wrap">
+            <h3 class="backup-list-heading">Other Backup Trains</h3>
+            <ul id="backup-list" class="backup-list"></ul>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
